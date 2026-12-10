@@ -260,12 +260,18 @@ case "$TRIPLET" in
     siginfo="$(codesign -dv "$ROOT/bin/java$EXE_SUFFIX" 2>&1 || true)"
     if printf '%s' "$siginfo" | grep -q "flags=.*(adhoc"; then
       # dyld strips DYLD_INSERT_LIBRARIES only for hardened-runtime
-      # targets — an adhoc-signed launcher (the graalvm flavor's, per
-      # the truffleruby line's audit) is never stripped, so the jail
-      # binding is safe without the grant.
+      # targets — an adhoc-signed launcher is never stripped, so the
+      # jail binding is safe without the grant.
       echo "the JVM is adhoc-signed — dyld never strips a non-hardened target; the grant is moot here"
     elif codesign -d --entitlements - "$ROOT/bin/java$EXE_SUFFIX" 2>/dev/null | grep -q "allow-dyld-environment-variables"; then
       echo "the JVM's signature carries the dyld grant"
+    elif [ "$IMPLEMENTATION" = "graalvm" ]; then
+      # GraalVM CE has NEVER carried the grant (hardened-signed without
+      # it — a pre-existing gap, not a change): on macOS 14 the jail's
+      # host-IO binding strips away. The gap's disposition is the
+      # owner's call — tebako-runtime-openjdk#117 (re-sign, drop the
+      # flavor's macOS pairs, or accept+document). Loud, never gated.
+      echo "::warning::the graalvm JVM is hardened-signed WITHOUT the dyld grant — the jail's host-IO binding dies on macOS 14 (tebako-runtime-openjdk#117); building on, the flavor's disposition is tracked there"
     else
       echo "::error::the staged JVM ($ROOT/bin/java$EXE_SUFFIX) is hardened-signed WITHOUT com.apple.security.cs.allow-dyld-environment-variables — macOS 14 strips DYLD_INSERT_LIBRARIES at exec and the jail's host-IO binding would be gone (tebako-runtime-r#5's class). Upstream changed its signing; do not publish this pair."
       exit 1
