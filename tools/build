@@ -246,6 +246,26 @@ mkdir -p "$ROOT"
 "$TAR" -xf "$ARCHIVE" -C "$ROOT" --strip-components="$STRIP"
 [ -x "$ROOT/bin/java$EXE_SUFFIX" ] || { echo "no bin/java$EXE_SUFFIX in the staged tree"; exit 1; }
 
+# tebako#1117's named guard (macOS legs): the JVM is the insertion target
+# for the jail's host-IO binding across the exec — Temurin's signature
+# must carry com.apple.security.cs.allow-dyld-environment-variables, or
+# macOS 14 strips DYLD_INSERT_LIBRARIES at exec and the binding is gone
+# (tebako-runtime-r#5's class). Assert at staging: an upstream signing
+# change fails HERE, loudly, never at a user's first dispatch. (The grep
+# names the key, not <true/> — macOS 15 emits the embedded plist
+# single-line.)
+case "$TRIPLET" in
+  *-macos)
+    step "assert the JVM's signature carries the dyld grant (tebako#1117)"
+    if codesign -d --entitlements - "$ROOT/bin/java$EXE_SUFFIX" 2>/dev/null | grep -q "allow-dyld-environment-variables"; then
+      echo "the JVM's signature carries the dyld grant"
+    else
+      echo "::error::the staged JVM ($ROOT/bin/java$EXE_SUFFIX) lacks com.apple.security.cs.allow-dyld-environment-variables — macOS 14 strips DYLD_INSERT_LIBRARIES at exec and the jail's host-IO binding would be gone (tebako-runtime-r#5's class). Upstream changed its signing; do not publish this pair."
+      exit 1
+    fi
+    ;;
+esac
+
 # Symlinks are dereferenced to plain files so the staged tree has ONE
 # shape on every platform (the step predates the limnifs writer, which
 # does carry symlink inodes; the deref is retained — content-addressed
