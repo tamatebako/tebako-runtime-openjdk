@@ -254,6 +254,27 @@ mkdir -p "$ROOT"
 # change fails HERE, loudly, never at a user's first dispatch. (The grep
 # names the key, not <true/> — macOS 15 emits the embedded plist
 # single-line.)
+# tebako-runtime-openjdk#117's disposition: the graalvm flavor's
+# launcher is hardened-signed WITHOUT the dyld grant upstream, and the
+# hardened runtime strips DYLD_INSERT_LIBRARIES at exec on macOS 14 —
+# the jail's host-IO binding gone. dyld strips only hardened-runtime
+# targets, so the adhoc re-sign is the complete answer: no Apple
+# identity, no keychain (the in-image binary is never quarantined — our
+# driver writes the materialized copy), and the insertion survives.
+# This matches the truffleruby line's proven shape (its native launcher
+# is adhoc-signed upstream and serves the same binding). The hardened
+# + grant upgrade (re-sign with our Developer ID) is the standing
+# alternative if the posture ever wants it.
+if [ "$IMPLEMENTATION" = "graalvm" ]; then
+  case "$TRIPLET" in
+    *-macos)
+      step "re-sign the graalvm launcher adhoc (tebako-runtime-openjdk#117)"
+      codesign --force --sign - "$ROOT/bin/java$EXE_SUFFIX"
+      codesign -v "$ROOT/bin/java$EXE_SUFFIX"
+      ;;
+  esac
+fi
+
 case "$TRIPLET" in
   *-macos)
     step "assert the JVM's dyld posture (tebako#1117)"
