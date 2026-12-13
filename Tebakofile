@@ -269,7 +269,9 @@ tools:
   # feedstock's sign pass is adapter-less and composes no names
   # (SIGN_ONLY_STEMS flows pins.rb's stem), so the bump is transparent —
   # it keeps the tooling line on the gem every sibling factory pins.
-  release_tooling: "v0.5.1"
+  # v0.5.6: the signing tool comes from the newest tebako release that CARRIES it —
+  # never a half-published one (v0.17.23 lost its macOS sign legs to that window).
+  release_tooling: "v0.5.6"
   sha256:
     tfs:
       macos-arm64: "c013a9c3fa7516fa171f355cc25c60c0da91344f751814a3b5f4af1f662bce44"
