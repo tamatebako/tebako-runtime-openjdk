@@ -32,14 +32,20 @@ export WRAPPER_BIN
 
 step() { printf '\n== %s\n' "$*"; }
 
+# Every fetch rides the ONE helper (tools/fetch_release_asset): a fresh
+# release's CDN 403/404 is propagation (read-after-write), retried
+# against a ~10-minute budget; the completed body is sha-pinned by the
+# caller — a mismatch is terminal, never a refetch (fail closed).
+FETCH="$(cd "$(dirname "$0")/.." && pwd)/tools/fetch_release_asset"
+
 # The imager (tfs mkimage/extract) — the product repo's own published
 # binary, pin cross-checked against the release's SHA256SUMS monolith.
 # The dead-binary smoke runs HERE (the host cannot execute a musl binary).
 step "fetch the imager ($TFS_ASSET, pinned by Tebakofile)"
 mkdir -p .packager/wrapper
 base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
-curl -sL --fail -o "$TFS_BIN" "$base/$TFS_ASSET"
-curl -sL --fail -o SHA256SUMS "$base/SHA256SUMS"
+"$FETCH" "$base/$TFS_ASSET" "$TFS_BIN"
+"$FETCH" "$base/SHA256SUMS" SHA256SUMS
 echo "$TFS_SHA256  $TFS_BIN" | sha256sum -c -
 # The pin must agree with the release's own sums (both anchored).
 got=""
@@ -53,7 +59,7 @@ chmod +x "$TFS_BIN"
 # The wrapper exe — the runtime pair's process entry point (spec 29).
 step "fetch the wrapper ($WRAPPER_ASSET, pinned by Tebakofile)"
 wbase="https://github.com/tamatebako/tebako/releases/download/$WRAPPER_RELEASE"
-curl -sL --fail -o "$WRAPPER_BIN" "$wbase/$WRAPPER_ASSET"
+"$FETCH" "$wbase/$WRAPPER_ASSET" "$WRAPPER_BIN"
 echo "$WRAPPER_SHA256  $WRAPPER_BIN" | sha256sum -c -
 chmod +x "$WRAPPER_BIN"
 
@@ -61,7 +67,7 @@ chmod +x "$WRAPPER_BIN"
 # link-unit tarball is NOT in the release's monolith; the recipe pin is
 # the anchor.
 step "fetch the preload shim ($LINK_UNIT_ASSET, pinned by Tebakofile)"
-curl -sL --fail -o .packager/link-unit.tar.gz "$base/$LINK_UNIT_ASSET"
+"$FETCH" "$base/$LINK_UNIT_ASSET" .packager/link-unit.tar.gz
 echo "$LINK_UNIT_SHA256  .packager/link-unit.tar.gz" | sha256sum -c -
 tar -xzf .packager/link-unit.tar.gz -C .packager
 [ -f "$PRELOAD_SHIM" ] || { echo "::error::link-unit tarball carries no $PRELOAD_SHIM"; exit 1; }

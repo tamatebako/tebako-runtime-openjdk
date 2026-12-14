@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# tools/fetch_release_asset — propagation-tolerant fetch of ONE URL
+# (release asset, sidecar, raw file) to a local path. The ONE fetch
+# helper for this repo's bash legs (ci/provision_jit_toolchain.sh's
+# pinned downloads route through here); the Ruby build tooling's fetches
+# ride the same shape in BuildHelpers.read_url (the single Net::HTTP
+# core behind SourceFetcher / LinkUnit / TfsTool).
+#
+# Ported from tebako-packages/hello-runtimes (tools/fetch_release_asset,
+# hello-runtimes#45/#49). Why the budget: a fresh release's CDN answers
+# 403/404 while the asset propagates (read-after-write — hello-runtimes
+# run 46350369458 403'd four minutes after v2.8.88 published, and the
+# jruby v2.8.103 tag run 49176903872's image leg died on a live asset
+# the same way). A 403/404 from the CDN right after publish is a
+# propagation symptom, not an auth failure — it earns a retry, within a
+# bound:
+#
+#   14 attempts; sleeps 5 10 20 30 45 then 60 s — 590 s of waiting,
+#   plus each attempt's own transfer time the whole budget lands at
+#   ~10 minutes. An in-flight transfer is never capped by the budget
+#   (a slow 200 MB asset is progress, not a stall; --max-time guards
+#   only a truly stuck connection).
+#
+# Retryable: transport errors (curl rc != 0) and HTTP 403, 404, 408,
+# 409, 425, 429, 5xx. Anything else (400, 401, 422, …) can never succeed
+# by repeating — fails fast, no budget spent.
+#
+# FAIL CLOSED ON DIGESTS: the helper returns only a 2xx-complete body;
+# it never refetches a completed download into different bytes. Digest
+# verification is the caller's NEXT step (the recipe pins, the release's
+# own SHA256SUMS, the per-asset .sha256 sidecars) and a mismatch there
+# is terminal — a drifted byte is a pin mismatch, named, never retried
+# into success.
+#
+# Exit codes: 0 on a 2xx-complete body; 44 on a terminal HTTP 404 (the
+# budget exhausted — a caller with a fallback keys on it); 1 on anything
+# else (non-retryable codes fail fast; transport/5xx/403 exhaust the
+# budget). The last stderr line reads
+# `terminal status: <code|transport>` for the human reading the CI log.
+#
+# FETCH_RELEASE_ASSET_SLEEPS overrides the wait schedule (the test knob —
+# the failure paths are provable without burning the real budget).
+set -euo pipefail
+
+say() { printf 'fetch_release_asset: %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+
+[ $# -eq 2 ] || die "usage: tools/fetch_release_asset <url> <output-path>"
+url="$1" out="$2"
+
+SLEEPS="${FETCH_RELEASE_ASSET_SLEEPS:-5 10 20 30 45 60 60 60 60 60 60 60 60}"
+retryable() { case "$1" in 403|404|408|409|425|429|5??) return 0 ;; *) return 1 ;; esac; }
+
+err="$(mktemp)"
+trap 'rm -f "$err"' EXIT
+
+attempt=0
+rest=0
+for delay in 0 $SLEEPS; do
+  attempt=$((attempt + 1))
+  if [ "$delay" -gt 0 ]; then
+    sleep "$delay"; rest=$((rest + delay))
+    say "attempt $attempt (${rest}s into the propagation budget) — $url"
+  fi
+  code="$(curl -sS -L -o "$out" -w '%{http_code}' --connect-timeout 20 --max-time 1800 "$url" 2>"$err")" && rc=0 || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    case "$code" in
+      2??) exit 0 ;;
+      *) if retryable "$code"; then
+           say "attempt $attempt: HTTP $code (propagation/transient class)"
+         else
+           rm -f "$out"
+           say "HTTP $code is not retryable: $url"
+           say "terminal status: $code"
+           exit 1
+         fi ;;
+    esac
+  else
+    say "attempt $attempt: transport error (curl rc $rc): $(tail -1 "$err" 2>/dev/null || true)"
+    code=transport
+  fi
+  rm -f "$out"
+done
+
+say "budget exhausted after $attempt attempts (${rest}s of waits): $url"
+say "terminal status: $code"
+[ "$code" = "404" ] && exit 44
+exit 1
