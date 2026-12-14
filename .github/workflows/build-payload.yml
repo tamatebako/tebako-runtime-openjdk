@@ -313,9 +313,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .packager
+          helper="$(pwd)/tools/fetch_release_asset"
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
-          curl -sL --fail -o "$TFS_BIN" "$base/$TFS_ASSET"
-          curl -sL --fail -o SHA256SUMS "$base/SHA256SUMS"
+          # One fetch helper: a fresh release's CDN 403/404 is propagation
+          # (read-after-write), retried against a ~10-minute budget; the
+          # completed body is sha-pinned below — terminal on mismatch.
+          "$helper" "$base/$TFS_ASSET" "$TFS_BIN"
+          "$helper" "$base/SHA256SUMS" SHA256SUMS
           echo "$TFS_SHA256  $TFS_BIN" | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
           # The pin must agree with the release's own sums (both anchored).
           got=$(awk -v a="$TFS_ASSET" '$2 == a {print $1}' SHA256SUMS)
@@ -342,7 +346,7 @@ jobs:
           set -euo pipefail
           mkdir -p .packager/wrapper
           base="https://github.com/tamatebako/tebako/releases/download/$WRAPPER_RELEASE"
-          curl -sL --fail -o "$WRAPPER_BIN" "$base/$WRAPPER_ASSET"
+          "$(pwd)/tools/fetch_release_asset" "$base/$WRAPPER_ASSET" "$WRAPPER_BIN"
           echo "$WRAPPER_SHA256  $WRAPPER_BIN" | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
           chmod +x "$WRAPPER_BIN"
           echo "WRAPPER_BIN=$WRAPPER_BIN" >> "$GITHUB_ENV"
@@ -618,7 +622,7 @@ jobs:
           set -euo pipefail
           mkdir -p .packager
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
-          curl -sL --fail -o .packager/link-unit.tar.gz "$base/$LINK_UNIT_ASSET"
+          "$(pwd)/tools/fetch_release_asset" "$base/$LINK_UNIT_ASSET" .packager/link-unit.tar.gz
           echo "$LINK_UNIT_SHA256  .packager/link-unit.tar.gz" | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
           tar -xzf .packager/link-unit.tar.gz -C .packager
           [ -f "$PRELOAD_SHIM" ] || { echo "::error::link-unit tarball carries no $PRELOAD_SHIM"; exit 1; }
