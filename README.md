@@ -41,8 +41,13 @@ runtime (or downloads + verifies it from this repo's release index).
 
 Toolkit era: pre-promotion this repo shipped `kind: toolkit` payloads
 (`openjdk-21.0.12-<platform>.tfs`, tags like `21.0.12-2`). Runtime
-release tags follow the trr convention `v<tebako-line>` (the tag IS the
-tebako line the pair builds against).
+release tags follow spec 13 §4a: `v<tebako-line>` for the line's first
+release, or `v<tebako-line>-<N>` (`N` digits ≥ 2) for a later release on
+the same line — the tag IS the tebako line the pair builds against, and
+the serial rides the tag only (never the pin, asset stem, or store id).
+A release-monitor bump merged to main mints the next tag on its line
+(tag-on-merge) and publishes through the tag-push build; a tools-pin
+roll changes the line's tooling and mints no tag.
 
 ## The macOS dyld plane (tebako#1117)
 

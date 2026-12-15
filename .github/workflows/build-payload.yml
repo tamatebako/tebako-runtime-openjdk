@@ -166,8 +166,8 @@ jobs:
         # flavor). All versions/digests flow from Tebakofile via
         # tools/pins.rb. flavor is the spec 28 §8 implementation axis —
         # temurin (default) and graalvm publish side by side onto the
-        # same tag (the tag IS the tebako product line; the flavors'
-        # stems differ by language version).
+        # same tag (the tag's LINE is the tebako product line, spec 13
+        # §4a; the flavors' stems differ by language version).
         flavor: [temurin, graalvm]
         platform:
           - triplet: aarch64-macos
@@ -297,6 +297,16 @@ jobs:
       - name: Read the toolchain pins (Tebakofile is the SSOT)
         shell: bash
         run: ruby tools/pins.rb "${{ matrix.platform.asset_platform }}" "${{ matrix.flavor }}" --env >> "$GITHUB_ENV"
+
+      # The publish guard before any mutation: the tag grammar and its
+      # flavor mapping (spec 13 §4a). v<line> or v<line>-<N> (N >= 2);
+      # the serial is ignored for the mapping, and a tag whose line
+      # matches zero flavors — or two same-identity flavors — is refused
+      # by name before this leg creates or uploads a release asset.
+      - name: Guard — the tag IS the tebako product line
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: ruby tools/release_tag.rb guard "$GITHUB_REF_NAME"
 
       # The imager (tfs mkimage/extract) is the product repo's own
       # published binary — releases are the interface; the feedstock
@@ -759,7 +769,7 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Tebako openjdk runtime pairs
 
-          Release line: this tag IS the tebako product line the pairs build against.
+          Release line: this tag's LINE IS the tebako product line the pairs build against (spec 13 §4a; a serial suffix is the line's later release).
 
           Every runtime pair (the wrapper exe + its `.tfs` env image) ships with its
           own metadata, written once by the build leg that produced it (spec 13 §2a):
@@ -831,13 +841,16 @@ jobs:
           TEBAKO_RELEASE_SIGNING_ENABLED: ${{ vars.TEBAKO_RELEASE_SIGNING_ENABLED }}
           TEBAKO_RELEASE_SIGNING_KEY: ${{ secrets.TEBAKO_RELEASE_SIGNING_KEY }}
         # RUNTIME_STEM flows from pins.rb's $GITHUB_ENV export — process
-        # env, not the static env: context. The tag IS the tebako product
-        # line (v<line>); the signer wants the bare version.
+        # env, not the static env: context. The tag carries the line and
+        # the optional serial (spec 13 §4a): the signer targets the FULL
+        # tag (TEBAKO_RELEASE_TAG) while the bare version is the LINE.
         run: |
           set -euo pipefail
+          line="$(ruby tools/release_tag.rb line "$GITHUB_REF_NAME")"
           SIGN_ONLY_STEMS="$RUNTIME_STEM" \
             SIGN_LOCAL_DIR="out/${{ matrix.flavor }}-${{ matrix.platform.triplet }}" \
-            TEBAKO_VERSION="${GITHUB_REF_NAME#v}" bundle exec tebako-release sign
+            TEBAKO_RELEASE_TAG="$GITHUB_REF_NAME" \
+            TEBAKO_VERSION="$line" bundle exec tebako-release sign
 
       # SLSA L3 provenance over the exact served names (gated with the
       # publish/sign steps above — tag runs only; push/PR/dispatch runs
@@ -912,19 +925,16 @@ jobs:
         with:
           token: ${{ steps.fleet.outputs.token }}
       - name: Guard — the tag IS the tebako product line
-        # The composed-name fetch path ({base}/v<line>/<asset>, spec 13
-        # §2a) resolves release AND asset stem from the one pin, so a tag
-        # that disagrees with Tebakofile's runtime.wrapper_tebako
-        # publishes a release no consumer can fetch (v2.5.1's 2.5.0-named
-        # assets 404'd every composed fetch — the metanorma 1.16.9-11
-        # publish died on exactly that). Fail before any mutation.
-        run: |
-          set -euo pipefail
-          eval "$(ruby tools/pins.rb macos-arm64)"
-          if [ "$GITHUB_REF_NAME" != "$WRAPPER_RELEASE" ]; then
-            echo "::error::tag $GITHUB_REF_NAME ≠ runtime.wrapper_tebako ($WRAPPER_RELEASE) — the tag IS the tebako product line; reline Tebakofile or retag"
-            exit 1
-          fi
+        # Spec 13 §4a: a wrapper-factory release tag is v<line> (the
+        # line's first release) or v<line>-<N> (N ASCII digits >= 2).
+        # The flavor mapping ignores the serial and maps the LINE to the
+        # wrapper lines in Tebakofile; a tag matching zero flavors — or
+        # more than one same-identity flavor — is refused by name. The
+        # composed-name fetch path ({base}/<tag>/<asset>, spec 13 §2a)
+        # resolves the release by tag, so the guard fails before any
+        # mutation; the tools/release_tag.rb parse asserts parity with
+        # tpkg::versions::parse_release_tag (the one owner).
+        run: ruby tools/release_tag.rb guard "$GITHUB_REF_NAME"
       - name: Setup Ruby for the release tooling
         uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
         with:
@@ -940,15 +950,19 @@ jobs:
       - name: Audit the release (spec 13 §2a)
         env:
           TEBAKO_RELEASE_SIGNING_ENABLED: ${{ vars.TEBAKO_RELEASE_SIGNING_ENABLED }}
-        # The tag IS the tebako product line (v<line>); the tool wants
-        # the bare version.
-        run: TEBAKO_VERSION="${GITHUB_REF_NAME#v}" ./tools/audit_release.rb
+        # The tag carries the line and the optional serial (spec 13 §4a):
+        # the audit looks up the FULL tag and keys identity by the LINE.
+        run: |
+          line="$(ruby tools/release_tag.rb line "$GITHUB_REF_NAME")"
+          TEBAKO_RELEASE_TAG="$GITHUB_REF_NAME" TEBAKO_VERSION="$line" ./tools/audit_release.rb
       # The registry mirror (spec 04 §2): rendered from the release's own
       # shards — the write-once per-leg metadata units, ground truth —
       # never from a template's local knowledge. Existing versions keep
       # their rows; `status: withdrawn` marks survive every render.
       - name: Render the registry entries
-        run: TEBAKO_VERSION="${GITHUB_REF_NAME#v}" ./tools/registry_update.rb
+        run: |
+          line="$(ruby tools/release_tag.rb line "$GITHUB_REF_NAME")"
+          TEBAKO_RELEASE_TAG="$GITHUB_REF_NAME" TEBAKO_VERSION="$line" ./tools/registry_update.rb
       # main is branch-protected (and the GitHub-Actions bypass is not
       # available on this plan): the registry lands by bot PR + auto-merge,
       # never by direct push. Idempotent across re-runs of the same tag.

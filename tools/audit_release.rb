@@ -66,7 +66,9 @@ class ReleaseAudit
     @env = env
     @client = client || Octokit::Client.new(access_token: @env.fetch("GITHUB_TOKEN"), auto_paginate: true)
     @version = @env.fetch("TEBAKO_VERSION")
-    @tag = "v#{@version}"
+    # The tag carries the line and the optional serial (spec 13 §4a):
+    # identity is the LINE; the release lookup is the FULL tag.
+    @tag = @env.fetch("TEBAKO_RELEASE_TAG") { "v#{@version}" }
   end
 
   def run
