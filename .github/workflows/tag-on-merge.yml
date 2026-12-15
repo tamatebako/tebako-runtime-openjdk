@@ -1,0 +1,93 @@
+# tag-on-merge: when a release-monitor bump merges to main (the recipe's
+# version fields — flavors.*.upstream — moved), mint the next release tag
+# for the line under the spec 13 §4a grammar and push it. The tag push
+# fires build-payload's publish, so monitor roll → merge → tag → publish
+# with no hand step.
+#
+#   first release on a line   v<line>
+#   a later release on it     v<line>-<max+1>   (N digits >= 2; never -1)
+#
+# A tools-pin roll (tools.release / wrapper_tebako / wrapper_sha256 /
+# tools.sha256) changes the line's tooling, not a release: it mints no
+# tag. A commit whose upstream version fields did not move mints nothing,
+# and a HEAD that already carries a release tag on the line is an
+# idempotent no-op. An ambiguous grammar or flavor mapping is a named
+# error, never a guess. Pull-request runs dry-run-print the tag a merge
+# WOULD mint and push nothing.
+name: tag-on-merge
+
+on:
+  push:
+    branches: [main]
+    paths: [Tebakofile]
+  pull_request:
+    paths:
+      - Tebakofile
+      - tools/release_tag.rb
+      - tools/lib/release_tag.rb
+      - .github/workflows/tag-on-merge.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-on-merge
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: mint the release tag for a recipe version move
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          # A GITHUB_TOKEN-pushed tag never triggers build-payload
+          # (GitHub's anti-recursion rule): the org PAT on the push path
+          # so the tag push fires the publish. PR runs need no PAT.
+          token: ${{ github.event_name == 'push' && secrets.TEBAKO_CI_PAT_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+        with:
+          ruby-version: "3.3"
+
+      - name: Dry run — the tag a release-monitor merge would mint (pushes nothing)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch origin "$base" --depth=1
+          fi
+          git show "$base:Tebakofile" > "$RUNNER_TEMP/base-Tebakofile"
+          ruby tools/release_tag.rb dry-run "$RUNNER_TEMP/base-Tebakofile" Tebakofile
+          ruby tools/release_tag.rb self-test
+
+      - name: Plan the tag to mint
+        id: plan
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git show "HEAD~1:Tebakofile" > "$RUNNER_TEMP/old-Tebakofile"
+          ruby tools/release_tag.rb plan "$RUNNER_TEMP/old-Tebakofile" Tebakofile --github-output >> "$GITHUB_OUTPUT"
+
+      - name: Mint and push the tag(s)
+        if: github.event_name == 'push' && steps.plan.outputs.tags != ''
+        shell: bash
+        env:
+          TAGS: ${{ steps.plan.outputs.tags }}
+        run: |
+          set -euo pipefail
+          git config user.name tebako-ci
+          git config user.email tebako@ribose.com
+          for tag in $TAGS; do
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::tag $tag already exists — never reuse or move a published tag (spec 13 §4a)"
+              exit 1
+            fi
+            git tag "$tag"
+            git push origin "$tag"
+            echo "pushed $tag on $(git rev-parse HEAD) — build-payload publishes from the tag (spec 13 §4a)"
+          done
