@@ -67,7 +67,7 @@ module Feedstock
   end
 
   # The wrapper line the pairs build against (the release tag's bare
-  # version — the tag IS the tebako product line).
+  # version — the tag's LINE IS the tebako product line, spec 13 §4a).
   def wrapper_tebako(env = ENV)
     line = recipe(env).fetch("runtime")["wrapper_tebako"]
     return line if line.is_a?(String) && !line.empty?
