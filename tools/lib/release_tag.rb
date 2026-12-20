@@ -89,19 +89,28 @@ module ReleaseTag
     raise RecipeError, "NAMED FAILURE: #{path} is not valid YAML: #{e.message}"
   end
 
+  def tools_release_line(recipe)
+    release = recipe.dig("tools", "release")
+    return nil unless release.is_a?(String)
+
+    line = release.delete_prefix("v")
+    line_shape?(line) ? line : nil
+  end
+
   def recipe_lines(recipe)
     flavors = recipe.fetch("flavors")
     shared = recipe.dig("runtime", "wrapper_tebako")
+    fallback = tools_release_line(recipe)
     flavors.each_with_object({}) do |(name, block), map|
       unless block.is_a?(Hash)
         raise RecipeError, "NAMED FAILURE: flavors.#{name} is not a map"
       end
 
-      line = block["wrapper_tebako"] || shared
+      line = block["wrapper_tebako"] || shared || fallback
       unless line_shape?(line)
         raise RecipeError,
               "NAMED FAILURE: flavor #{name} carries no valid wrapper line " \
-              "(flavors.#{name}.wrapper_tebako or runtime.wrapper_tebako; got #{line.inspect})"
+              "(flavors.#{name}.wrapper_tebako, runtime.wrapper_tebako, or tools.release; got #{line.inspect})"
       end
       map[name] = line
     end
@@ -263,6 +272,25 @@ module ReleaseTag
       no_match_refused = e.message.include?("matches no flavor")
     end
     check.call(no_match_refused, "a line matching no flavor is refused")
+
+    fallback = {
+      "tools" => { "release" => "v2.8.105" },
+      "runtime" => {},
+      "flavors" => {
+        "only" => { "implementation" => "x", "language_version" => "1",
+                    "upstream" => { "version" => "1.0" } }
+      }
+    }
+    _tag, fallback_names = guard(fallback, "v2.8.105-2")
+    check.call(fallback_names == ["only"], "tools.release supplies the line when no wrapper pin exists")
+    missing_line_refused = false
+    begin
+      recipe_lines({ "runtime" => {},
+                     "flavors" => { "only" => { "implementation" => "x" } } })
+    rescue RecipeError => e
+      missing_line_refused = e.message.include?("carries no valid wrapper line")
+    end
+    check.call(missing_line_refused, "a recipe with no line is a named refusal")
 
     old = { "flavors" => { "native" => { "upstream" => { "version" => "34.0.0" } } } }
     new = { "flavors" => { "native" => { "upstream" => { "version" => "34.0.1" } } } }
