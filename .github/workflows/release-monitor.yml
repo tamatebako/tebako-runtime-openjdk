@@ -2,7 +2,7 @@
 # factories' monitor, adapted to this recipe's two flavors: temurin's
 # upstream is adoptium/temurin21-binaries (line = the JDK major, 21) and
 # graalvm's is graalvm/graalvm-ce-builds (line = its own release line,
-# 25.3). Daily: tools/monitor asks each flavor's upstream for the newest
+# 25.6). Daily: tools/monitor asks each flavor's upstream for the newest
 # release ON THE PINNED LINE and rewrites the flavor's version/build pins
 # and its source url:/sha256: lines; this workflow turns the dirty tree
 # into a pull request. A newer release on a NEWER line is reported and

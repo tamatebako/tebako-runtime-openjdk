@@ -92,12 +92,11 @@ module ReleaseMonitor
   # the line, `token` is the release token the line is matched against.
   #   temurin — language_version is the JDK major (21): the Temurin line.
   #   graalvm — its own line is the GraalVM release line, upstream.build
-  #             first two segments (25.3). GraalVM ships monthly releases
+  #             first two segments (25.6). GraalVM ships monthly releases
   #             that share the JDK update, and the asset grammar's 25iN
-  #             segment tracks that release line (graal-25.3.4.1 ships
-  #             25i3, graal-25.4.4.1.1 ships 25i4), so 25.4 is a line
-  #             crossing a human decides — reported as newer_line, never
-  #             rolled across.
+  #             segment tracks that release line (graal-25.6.5.1 ships
+  #             25i6), so a later 25.N line crossing is a human decides —
+  #             reported as newer_line, never rolled across.
   FLAVOR_LINES = {
     "temurin" => { rule: :language_version, token: :version },
     "graalvm" => { rule: :build_line, token: :build }

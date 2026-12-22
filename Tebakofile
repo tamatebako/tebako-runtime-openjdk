@@ -21,7 +21,7 @@ flavors:
     # completeness — verified against the staged tree 2026-08-30).
     entrypoints: [java, jfr, jrunscript, jwebserver, keytool, rmiregistry]
     upstream:
-      # Eclipse Temurin JRE 21.0.12+8 (Adoptium) — one binary source per
+      # Eclipse Temurin JRE 21.0.12.1+1 (Adoptium) — one binary source per
       # platform (repack: no compilation). platform is the spec 03 triplet;
       # strip_components is the nesting depth of the payload root inside the
       # archive (macOS nests under <tag>/Contents/Home, windows under one dir).
@@ -45,7 +45,7 @@ flavors:
           sha256: "14be1f35ebdbd1f6e8d57eb911a3ffb74d6d9aa255abc5daf2b1302002cf2cf2"
           strip_components: 1
         # The musl (alpine) pair — temurin only: graalvm-ce-builds
-        # publishes NO musl assets (verified against graal-25.3.4.1's
+        # publishes NO musl assets (verified against graal-25.6.5.1's
         # asset listing), so the graalvm flavor has no musl sources and
         # the build matrix's musl legs ride the include: arm, pinned to
         # temurin (the packed-metanorma Alpine surface, packed-metanorma#236).
@@ -63,7 +63,7 @@ flavors:
         # include:-arm shape as the musl pair above: graalvm-ce-builds'
         # whole 25 line publishes exactly four assets (linux-x64,
         # linux-aarch64, macos-aarch64, windows-x64 — verified against
-        # graal-25.3.4.1's listing and its 25.x siblings 2026-10-21), so
+        # graal-25.6.5.1's listing and its 25.x siblings 2026-12-22), so
         # the graalvm flavor has no sources for these triplets. The x64
         # mac tarball nests <tag>/Contents/Home like its arm64 sibling;
         # the win-arm64 JRE zip nests one dir like the x64 one, and its
@@ -95,31 +95,32 @@ flavors:
     # declares the platform-true surface: the 30 .exe tools only.
     entrypoints_windows_drop: [native-image, native-image-configure, native-image-utils]
     upstream:
-      # GraalVM Community 25.3.4.1 (JDK 25.0.4.1, graalvm-ce-builds) —
+      # GraalVM Community 25.6.5.1 (JDK 25.0.5.1, graalvm-ce-builds) —
       # same repack pattern as temurin, one binary source per platform;
       # upstream publishes .sha256 sidecars (the pinned digests below,
-      # fetched 2026-09-06). macOS nests <tag>/Contents/Home like temurin;
-      # the windows source is a zip (bsdtar leg).
-      version: "25.0.4.1"     # the JDK line (JAVA_VERSION)
-      build: "25.3.4.1"       # the GraalVM release id (tag graal-25.3.4.1)
+      # fetched 2026-12-22 and verified against the downloaded archives).
+      # macOS nests <tag>/Contents/Home like temurin; the windows source
+      # is a zip (bsdtar leg).
+      version: "25.0.5.1"     # the JDK line (JAVA_VERSION)
+      build: "25.6.5.1"       # the GraalVM release id (tag graal-25.6.5.1)
       sources:
         - platform: "aarch64-macos"
-          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.3.4.1/graalvm-community-jdk-25i3-25.0.4.1_macos-aarch64_bin.tar.gz"
-          sha256: "ebfab1d74420f355a459076162012d6835fa6068bd9d2f230f1fcaf7ee0dd923"
+          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/graalvm-community-jdk-25i6-25.0.5.1_macos-aarch64_bin.tar.gz"
+          sha256: "19ef5175f18fe2a957a5ec4cc3dd263a164e88ae621cf80ee1c715ede72469f0"
           strip_components: 3
         - platform: "x86_64-windows-ucrt"
-          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.3.4.1/graalvm-community-jdk-25i3-25.0.4.1_windows-x64_bin.zip"
-          sha256: "770a0d78aba4c19bd40ee410ec82afbbee8e33fdd762e509006ac64e1007b4ce"
+          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/graalvm-community-jdk-25i6-25.0.5.1_windows-x64_bin.zip"
+          sha256: "1f534c46337f838880553c47f973a3d769b4058036288afcec930e2abddf06a1"
           strip_components: 1
         - platform: "x86_64-linux-gnu"
-          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.3.4.1/graalvm-community-jdk-25i3-25.0.4.1_linux-x64_bin.tar.gz"
-          sha256: "b2bc38d0c4141426eb44d0eefa3cc172c96faf92727d703b61541699128b6fc7"
+          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/graalvm-community-jdk-25i6-25.0.5.1_linux-x64_bin.tar.gz"
+          sha256: "d792848db26f1602f0a5cf2cd9279d9a652d32ab450d891ce616c9ca67e359d0"
           strip_components: 1
         - platform: "aarch64-linux-gnu"
-          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.3.4.1/graalvm-community-jdk-25i3-25.0.4.1_linux-aarch64_bin.tar.gz"
-          sha256: "7e8a3fbc2e4c28566107039a298cef690d86a37599a8e50536fc5a65b7f1bd56"
+          url: "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/graalvm-community-jdk-25i6-25.0.5.1_linux-aarch64_bin.tar.gz"
+          sha256: "d8e6edf0009bb5d70c6a670eb030d36aa804795427306434c0f7f63c01435307"
           strip_components: 1
-        # Coverage ceiling (verified 2026-10-21 against graal-25.3.4.1's
+        # Coverage ceiling (verified 2026-12-22 against graal-25.6.5.1's
         # listing and its 25.x siblings): upstream ships exactly these
         # four platforms — no macos-x64, no windows-aarch64, no musl —
         # so this flavor carries no x86_64-macos / aarch64-windows-ucrt

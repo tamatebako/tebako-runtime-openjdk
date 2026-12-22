@@ -6,7 +6,8 @@ tebako-owned wrapper exe (`tebako-runtime-launcher`, the process entry
 point) plus the env image (`.tfs`, mounted — never extracted).
 
 - **kind:** runtime (`engine: java`, `implementation: temurin`)
-- **upstream:** Temurin JRE 21.0.12+8 (Adoptium), repacked — no compilation
+- **upstream:** Temurin JRE 21.0.12.1+1 (Adoptium) + GraalVM CE 25.6.5.1
+  (JDK 25.0.5.1), repacked — no compilation
 - **artifacts:** `tebako-runtime-<tebako-line>-<implementation>-<version>-<platform>[.exe]`
   + `.tfs` + `.sha256` sidecars + `<stem>.manifest.json` release shards
   (+ a detached `.asc` per served name on signing-enabled lines), and
