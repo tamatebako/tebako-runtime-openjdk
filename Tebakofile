@@ -232,21 +232,21 @@ runtime:
   # Cadence roll: the pair's windows legs omit the preload shim and do
   # not consume the unit. First tag carrying the win-arm64 +
   # x86_64-macos legs (#67).
-  wrapper_tebako: "2.8.106"
+  wrapper_tebako: "2.8.107"
   # The wrapper's trust anchor, per tool-platform (the launcher is the
   # shipped runtime pair's process entry point — an unauthenticated
   # download would be a supply-chain hole). Digests are the v2.8.49
   # release's own asset digests (fetched 2026-10-21; the
   # windows-ucrt-arm64 launcher ships since this line, tebako#830).
   wrapper_sha256:
-    macos-arm64: "b45d1fb5c7ea27c8766a1de1c7063a73e92f758d9648981b27d9e96088edf981"
-    macos-x86_64: "27557a2b100bf7d489ac32e68c20e1052f6fceaf5eea761d4a291d0b4fc8a8c6"
-    linux-gnu-x86_64: "446a87def462c476d1809fc1ad991c39a789f165b02dda728253c3a7085cf175"
-    linux-gnu-arm64: "16a1a10be7900d53e09b3cc39cec9e12ca904d119147cd39f89ebdd5509d483b"
-    linux-musl-x86_64: "899107801235040f9e28da94617b84100939624b207b7dad11fc51bd255def7c"
-    linux-musl-arm64: "49fc4add65c4804a0df48f899315aceb35a9996e2550800048eaea1256e9a231"
-    windows-ucrt64: "d568dd4485ae05eb9158a57e3b1e820cf28413ba318183171a57c397e2b77be4"
-    windows-ucrt-arm64: "4276e85c69af7c6fa03ad4986d2150cde0ed1da51c307c8eeb9d5a0fc54f8563"
+    macos-arm64: "518cb3e6fc344dc9070f393cce9c54d36f8ef361f8a0b03115f265f75f7bbcac"
+    macos-x86_64: "9d0b3206fd07800a0124dcef2004658a84aed7897abcdb5b608ccc785920ba90"
+    linux-gnu-x86_64: "fb8729e60c5ad9b4876a7216ec9e284ccc6193c8e52f74be811cb275dd104e83"
+    linux-gnu-arm64: "ae8d3622494bfc5f6cea3a8aec93a0619e021f13c8ba86d6e01e168db5927cb8"
+    linux-musl-x86_64: "71726570f8295a08b305331b75ce681146618823f411b22d21d0d2337ff48aa3"
+    linux-musl-arm64: "f8f44208d41b4069a2d3c7012feee934787e0d3347915181d5218b0d260ee98e"
+    windows-ucrt64: "0a74e30e5e08ab705ea57a94a3f1aabd85a8c10a5b9fa158fe24d1e70b717504"
+    windows-ucrt-arm64: "028b7f2693e318cc588b20ed5aa4975a636432101af76c5a4d92ff4467e66604"
 
 # Factory tools used by tools/build (the imager + the preload shim): the
 # tfs CLI and the link-unit tarball from the tamatebako/tebako release.
@@ -259,7 +259,7 @@ runtime:
 # 2026-10-21).
 tools:
   repo: "tamatebako/tebako"
-  release: "v2.8.106"
+  release: "v2.8.107"
   # The release machinery pin: the tamatebako/tebako-release-tooling tag
   # the Gemfile resolves (the sign step's tebako-release exe). The gem is
   # the signer's single owner (ecosystem invariant 10) — this feedstock
@@ -275,21 +275,21 @@ tools:
   release_tooling: "v0.5.6"
   sha256:
     tfs:
-      macos-arm64: "1ce1cdfc9b688acc909e529836301bca5748596f28c6dfb37e2acc4c48fc1824"
-      macos-x86_64: "33db890b022aaec98b8d86ad19698a13cf83ddd33231f1a22908b161e44ebce1"
-      linux-gnu-x86_64: "fbc8705a2a571d0a083bf561206d415f42a668259accb24f55b4a4330258eed7"
-      linux-gnu-arm64: "e0b50ab69738f003be0105457c7b110b4ed28dd3f2cdef1e60bf0c6391765350"
-      linux-musl-x86_64: "f4c217bd41098de18bc8a3cc12af3460c3af9f52c5aef54bf77a87ec135ae670"
-      linux-musl-arm64: "c0401a345b2d526e57ddbfedc229b57150d60725edaf61ec908da3fc6c99f072"
-      windows-ucrt64: "26510bc7fcf53062c9b72f580f4925cbc6a74e2849e18b3765c51de457fd990e"
-      windows-ucrt-arm64: "610b2ea618af8595e6deeee120d1cc0e863c4492004ab38edbb809c4ab08b51a"
+      macos-arm64: "4bc817a935dca86a5e8effc7141a2c0affa22678766191663464d3822d14831b"
+      macos-x86_64: "7fd6e3d2f84224007909b65c2195bb36731a0966c61157323c297e4069eac3d0"
+      linux-gnu-x86_64: "af8584b4fb0bd5696584d8482ac6d6225d2c50024da66549bd26ff84e2588bf6"
+      linux-gnu-arm64: "c7197157d58d2b68c334f1c01a97fb408f203f5c8af99e52d42b5fb0d81fe83d"
+      linux-musl-x86_64: "328913b919c2cb7f27dcc94bf78b878a42916c6ba2338e8354c1f15bd9162e17"
+      linux-musl-arm64: "c822412649c9887999624e797329eafbded58ce0c0ff5d136a1387950e469b3e"
+      windows-ucrt64: "71da53c97cf772fda0108cff486b2bea21c8e8c4688cc736303e4b99ae91a48b"
+      windows-ucrt-arm64: "8d864aa9520188278e8b837546f5e944ef14052c5e79086796a9a0b8b269eccd"
     link-unit:                       # POSIX legs only; the windows image omits preload_shim
-      macos-arm64: "d3ced2441711e46bc24326f67e0d3670cc11e80a20eba37cdeaf4052b0615ce0"
-      macos-x86_64: "fc04a083e19f70c9dde40c7728f27e0c4d69d4fcbb2f2238e73d71d52f02e92f"
-      linux-gnu-x86_64: "ae04553809ce4adda816080498d3839935c3b7093a621112f64bf170340e472d"
-      linux-gnu-arm64: "44562509e173c27ce34b71698f00fc6db1a6f7dfbab9279f436b4bab02cdfbcf"
-      linux-musl-x86_64: "bfc1676f3f5ff9f1ed2abd1c45c5b08464e8cda66ab70ec002e47a1a41ad5327"
-      linux-musl-arm64: "a7f83bd2897a2df1f2fb2c5a44c262f336530423b953122d004a06d23bfd377d"
+      macos-arm64: "b2c25ac8e28dac0fcad8c25ba584f05b6874004a03dda24b0e76ed21c7bb40a2"
+      macos-x86_64: "b9cc4e4ababe25d956f5562f3bfa263bb309eb085dfbc73bb4f2f3b71f96aa18"
+      linux-gnu-x86_64: "b4e4e1444644286c35ab9f3147e496641937851dd3e21da565de622c0827c058"
+      linux-gnu-arm64: "0134f285880dd9375abf43360155ee2e5986d681c0e67be78123de197be4deb1"
+      linux-musl-x86_64: "dfeea66eb358a72301362c75943d65ea0061af439508b1538354480a358f246a"
+      linux-musl-arm64: "9bacd898eca528731bbc28c91c7bb6a5e79677ec42dc59a6d9652dd8a3ce9760"
 
 image:
   format: limnifs
