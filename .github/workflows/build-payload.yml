@@ -194,7 +194,7 @@ jobs:
         # The temurin-only legs (the asymmetric surface — graalvm-ce-builds
         # publishes no musl assets and, across its whole 25 line, no
         # macos-x64 / windows-aarch64 assets either; verified against
-        # graal-25.3.4.1's listing 2026-10-21): legs the plain flavor ×
+        # graal-25.6.5.1's listing 2026-12-22): legs the plain flavor ×
         # platform cartesian cannot express, so they ride include: rows
         # pinning flavor + a full platform row. The musl legs' `container`
         # names the tpkg-builder image the leg's fetch + build run inside
