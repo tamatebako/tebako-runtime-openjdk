@@ -15,6 +15,15 @@ point) plus the env image (`.tfs`, mounted — never extracted).
 - **visibility:** `exec-cache` (spec 29 §3) with the link-unit preload
   shim granted on POSIX (the jail survives the exec into the JVM)
 
+Supported lines: this recipe tracks LTS lines only — `temurin` on JDK 21
+and `graalvm` on JDK 25 (a JDK; the Temurin 25 line is not a separate
+flavor). Java 27 (`27.0.1.1+4`, a non-LTS feature release) is
+deliberately not added. Temurin 21 is held at 21.0.12.1+1: Adoptium's
+newer `jdk-21.0.13.1+2` publishes no `aarch64-windows` JRE asset, so the
+declared `aarch64-windows-ucrt` leg cannot be pinned. The release
+monitor reports the hold (never red) and opens the bump PR once the
+missing asset lands upstream.
+
 The artifact name carries the distribution segment
 ([tebako#716](https://github.com/tamatebako/tebako/issues/716)): new
 publishes spell
