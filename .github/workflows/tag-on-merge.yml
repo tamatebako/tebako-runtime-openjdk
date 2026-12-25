@@ -47,7 +47,7 @@ jobs:
           # (GitHub's anti-recursion rule): the org PAT on the push path
           # so the tag push fires the publish. PR runs need no PAT.
           token: ${{ github.event_name == 'push' && secrets.TEBAKO_CI_PAT_TOKEN || secrets.GITHUB_TOKEN }}
-      - uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+      - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
 

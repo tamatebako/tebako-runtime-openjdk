@@ -715,7 +715,7 @@ jobs:
 
       - name: Setup Ruby for the release tooling
         if: startsWith(github.ref, 'refs/tags/') && matrix.platform.triplet != 'aarch64-windows-ucrt'
-        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+        uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -936,7 +936,7 @@ jobs:
         # tpkg::versions::parse_release_tag (the one owner).
         run: ruby tools/release_tag.rb guard "$GITHUB_REF_NAME"
       - name: Setup Ruby for the release tooling
-        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+        uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
           bundler-cache: true
