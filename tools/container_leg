@@ -39,13 +39,13 @@ step() { printf '\n== %s\n' "$*"; }
 FETCH="$(cd "$(dirname "$0")/.." && pwd)/tools/fetch_release_asset"
 
 # The imager (tfs mkimage/extract) — the product repo's own published
-# binary, pin cross-checked against the release's SHA256SUMS monolith.
+# binary, pin cross-checked against the release's per-asset .sha256 sidecar.
 # The dead-binary smoke runs HERE (the host cannot execute a musl binary).
 step "fetch the imager ($TFS_ASSET, pinned by Tebakofile)"
 mkdir -p .packager/wrapper
 base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
 "$FETCH" "$base/$TFS_ASSET" "$TFS_BIN"
-"$FETCH" "$base/SHA256SUMS" SHA256SUMS
+"$FETCH" "$base/$TFS_ASSET.sha256" SHA256SUMS
 echo "$TFS_SHA256  $TFS_BIN" | sha256sum -c -
 # The pin must agree with the release's own sums (both anchored).
 got=""
