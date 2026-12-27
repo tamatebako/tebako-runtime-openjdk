@@ -311,7 +311,7 @@ jobs:
       # The imager (tfs mkimage/extract) is the product repo's own
       # published binary — releases are the interface; the feedstock
       # never builds the tebako stack from source. The pin flows from
-      # Tebakofile and is cross-checked against the release's SHA256SUMS,
+      # Tebakofile and is cross-checked against the release's per-asset .sha256 sidecar,
       # like the recipe pins the Temurin archive's. (Container legs: the
       # fetch rides tools/container_leg inside the container — the musl
       # binary cannot execute on the gnu host, smoke included.)
@@ -329,7 +329,7 @@ jobs:
           # (read-after-write), retried against a ~10-minute budget; the
           # completed body is sha-pinned below — terminal on mismatch.
           "$helper" "$base/$TFS_ASSET" "$TFS_BIN"
-          "$helper" "$base/SHA256SUMS" SHA256SUMS
+          "$helper" "$base/$TFS_ASSET.sha256" SHA256SUMS
           echo "$TFS_SHA256  $TFS_BIN" | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
           # The pin must agree with the release's own sums (both anchored).
           got=$(awk -v a="$TFS_ASSET" '$2 == a {print $1}' SHA256SUMS)
