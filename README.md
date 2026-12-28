@@ -105,6 +105,10 @@ exists, so every leg (2 flavors × 4 platforms, plus temurin's 4
 flavor-exclusive legs — the musl pair, x86_64-macos, and
 aarch64-windows-ucrt; graalvm ships no upstream build for any of them)
 publishes concurrently with zero rendezvous.
+Each shard's additive `capabilities` array (spec 13 §2a, tebako#1347) is
+computed for the leg: `jit` (the JVM's JIT, both flavors), `musl` on the
+musl legs, and `windows_signed` when the sign gate armed Authenticode
+(spec 34 §4).
 
 There is **no monolithic `manifest.json` / `SHA256SUMS.txt` release
 asset**: both are derivable conveniences, computed consumer-side from

@@ -689,6 +689,9 @@ jobs:
           # the build named, before anything publishes.
           TEBAKO_RELEASE_SIGNING_ENABLED: ${{ vars.TEBAKO_RELEASE_SIGNING_ENABLED }}
           TEBAKO_RELEASE_SIGNING_KEYID: ${{ vars.TEBAKO_RELEASE_SIGNING_KEYID }}
+          # The per-leg Authenticode state the sign gate reported (spec 34
+          # §4): tools/build declares windows_signed only when armed.
+          WINDOWS_SIGNED: ${{ steps.signgate.outputs.armed }}
         # WRAPPER_BIN (the fetch step) and PRELOAD_SHIM (pins.rb, POSIX
         # only) flow through $GITHUB_ENV — process env, not the static
         # env: context. The windows legs run a closed PATH: the runner's
