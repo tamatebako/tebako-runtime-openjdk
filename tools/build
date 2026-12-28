@@ -467,13 +467,25 @@ if [ "${TEBAKO_RELEASE_SIGNING_ENABLED:-}" = "true" ]; then
 fi
 ARCHIVE_NAME="$(basename "$URL")"
 RELEASE_REF="${GITHUB_REF_NAME:-local}"
-# Display metadata (the versions catalog's chip axis), never a selector axis:
-# the GraalVM edition advertises itself; temurin JITs like every JVM — noise.
-if [ "$IMPLEMENTATION" = "graalvm" ]; then
-  CAPABILITIES='["graal"]'
-else
-  CAPABILITIES='[]'
-fi
+# The capability declaration (spec 13 §2a, tebako#1347): the fixed
+# vocabulary is zjit | yjit | jit | free_threaded | musl | sdk |
+# windows_signed; readers ignore strings outside it, so emit only what
+# THIS leg's build actually ships. Every JVM flavor (temurin HotSpot,
+# graalvm) ships its JIT enabled; a musl leg is musl with no glibc;
+# windows_signed mirrors the Authenticode armed state the sign gate
+# reports (spec 34 §4).
+CAPABILITIES=""
+add_capability() { CAPABILITIES="${CAPABILITIES:+$CAPABILITIES, }\"$1\""; }
+add_capability jit
+case "$ASSET_PLATFORM $TRIPLET" in
+  *musl*) add_capability musl ;;
+esac
+case "$ASSET_PLATFORM" in
+  windows*)
+    if [ "${WINDOWS_SIGNED:-false}" = "true" ]; then add_capability windows_signed; fi
+    ;;
+esac
+CAPABILITIES="[$CAPABILITIES]"
 cat > "$OUT/$STEM.manifest.json" <<EOF
 {
   "tebako_version": "$WRAPPER_TEBAKO",
