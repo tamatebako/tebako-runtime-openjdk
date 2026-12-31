@@ -272,7 +272,12 @@ tools:
   # it keeps the tooling line on the gem every sibling factory pins.
   # v0.5.6: the signing tool comes from the newest tebako release that CARRIES it —
   # never a half-published one (v0.17.23 lost its macOS sign legs to that window).
-  release_tooling: "v0.5.6"
+  # v0.7.1: the signer probes the resolved tebako-pkg before signing — a
+  # candidate that cannot sign (the v2.8.112 passphrase-missing regression)
+  # is skipped loudly and the walk continues to the previous complete release;
+  # TEBAKO_SIGNER_VERSION / contract signer_version pins one signer
+  # (tamatebako/tebako-release#43/#44).
+  release_tooling: "v0.7.1"
   sha256:
     tfs:
       macos-arm64: "9098dfc7772d28b66c69970a5eaa77147fb1f36d2acad04a9b2129c6fd7ddaec"
